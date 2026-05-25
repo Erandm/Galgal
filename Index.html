@@ -1,1 +1,164 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>גלגל המזל המשפטי</title>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;font-family:'Assistant',sans-serif;background:radial-gradient(ellipse at 50% 0%,#1a0a14,#080810 55%,#000);display:flex;flex-direction:column;align-items:center;padding:20px 16px;direction:rtl;}
+@keyframes subtleGlow{0%,100%{text-shadow:0 0 8px rgba(233,69,96,.6),0 0 20px rgba(233,69,96,.3)}50%{text-shadow:0 0 16px #e94560,0 0 40px rgba(233,69,96,.6)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes rainbow{0%{color:#ffe66d}25%{color:#ff4d6d}50%{color:#50fa7b}75%{color:#8be9fd}100%{color:#ffe66d}}
+@keyframes shine{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes glow3d{0%,100%{box-shadow:0 12px 50px rgba(0,0,0,.9),0 4px 20px rgba(233,69,96,.2)}50%{box-shadow:0 12px 80px rgba(0,0,0,.9),0 4px 60px rgba(233,69,96,.9)}}
+@keyframes zoomPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+h1{font-size:30px;font-weight:900;background:linear-gradient(135deg,#fff 30%,#e94560);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px;text-align:center;}
+.subtitle{font-size:15px;font-weight:800;letter-spacing:1px;animation:subtleGlow 2s ease-in-out infinite;color:#e94560;text-align:center;margin-bottom:20px;}
+.wrap{position:relative;margin-bottom:30px;}
+.floor{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);width:300px;height:30px;background:radial-gradient(ellipse,rgba(233,69,96,.35) 0%,transparent 70%);filter:blur(8px);}
+.ptr{position:absolute;top:-12px;left:50%;transform:translateX(-50%);z-index:20;filter:drop-shadow(0 2px 14px rgba(233,69,96,1));}
+#wc{border-radius:50%;display:block;transform:perspective(700px) rotateX(20deg);transform-origin:center;box-shadow:0 12px 50px rgba(0,0,0,.9),0 4px 20px rgba(233,69,96,.2);}
+#wc.spin{animation:glow3d .8s infinite;}
+#btn{padding:14px 52px;font-size:17px;font-weight:900;font-family:'Assistant',sans-serif;background:linear-gradient(135deg,#e94560,#b8001e);color:#fff;border:none;border-radius:50px;margin-bottom:20px;cursor:pointer;box-shadow:0 6px 28px rgba(233,69,96,.55);transition:all .2s;}
+#btn:disabled{background:#222;box-shadow:none;transform:scale(.96);cursor:not-allowed;}
+#card{display:none;border-radius:18px;padding:20px 28px;text-align:center;width:100%;max-width:380px;margin-bottom:18px;}
+#card.n{background:linear-gradient(135deg,#1a0008,#2d0015);border:2px solid #e94560;box-shadow:0 0 40px rgba(233,69,96,.4);animation:pop .5s cubic-bezier(.175,.885,.32,1.275);}
+#card.s{background:linear-gradient(135deg,#1a0f00,#2a1800);border:2px solid #ffe66d;box-shadow:0 0 50px rgba(255,230,109,.5);animation:pop .5s cubic-bezier(.175,.885,.32,1.275),zoomPulse 2s .5s infinite;}
+#fw{position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:999;display:none;}
+</style>
+</head>
+<body>
+<canvas id="fw"></canvas>
+<div style="text-align:center"><h1>גלגל המזל המשפטי</h1><div class="subtitle">גלגל וזכה בעו״ד</div></div>
+<div class="wrap">
+  <div class="floor"></div>
+  <div class="ptr"><svg width="32" height="42" viewBox="0 0 32 42"><polygon points="16,42 0,0 32,0" fill="#e94560"/><polygon points="16,33 6,5 26,5" fill="#ff8fa3"/><polygon points="16,10 10,0 22,0" fill="#fff"/></svg></div>
+  <canvas id="wc" width="360" height="360"></canvas>
+</div>
+<button id="btn">🍀 לחץ ונסה את מזלך</button>
+<div id="card"></div>
 
+<script>
+const SEGS=[
+  {name:"ערן דמרי",sub:'עו"ד תעבורה',badge:"לוחמני עם תוצאות",special:true},
+  {name:"רות מהירות",sub:'עו"ד תעבורה',badge:"מבטל דוחות"},
+  {name:"סמי סביב",sub:'עו"ד תעבורה',badge:"מבטל נקודות"},
+  {name:"אבי רון",sub:'עו"ד תעבורה',badge:"ייצוג ב-99 שח"},
+  {name:"אבו ריש יונות",sub:'עו"ד תעבורה',badge:"מייצג בחינם"},
+  {name:"מזי מון לדין",sub:'עו"ד תעבורה',badge:"סניגוריה ציבורית"},
+  {name:"סאני גוריה",sub:'עו"ד תעבורה',badge:"תותח"},
+  {name:"בולה שימוע",sub:'עו"ד תעבורה',badge:"סגן אלוף"},
+  {name:"הנאשם / הנעצר",sub:null,badge:null,arrested:true}
+];
+const COLS=["#2a0e42","#0f2460","#1a3a10","#4a1010","#2a2a0a","#0f3535","#3a0f3a","#1a3a10","#0a0a20"];
+const ACCS=["#ffe66d","#f5a623","#50fa7b","#bd93f9","#8be9fd","#ffb86c","#ff79c6","#6ee7f7","#e94560"];
+
+const wc=document.getElementById('wc'),ctx=wc.getContext('2d');
+const btn=document.getElementById('btn'),card=document.getElementById('card');
+const fw=document.getElementById('fw'),fwc=fw.getContext('2d');
+let rot=0,spinning=false,lastSeg=-1,audioCtx=null;
+
+function audio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function tick(sp){try{const a=audio(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.type='square';o.frequency.setValueAtTime(1200+sp*200,a.currentTime);g.gain.setValueAtTime(0.18,a.currentTime);g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+0.04);o.start(a.currentTime);o.stop(a.currentTime+0.04);}catch(e){}}
+function li(h,a){const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return`rgb(${Math.min(255,r+a*255)},${Math.min(255,g+a*255)},${Math.min(255,b+a*255)})`}
+function dk(h,a){const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return`rgb(${Math.max(0,r-a*255)},${Math.max(0,g-a*255)},${Math.max(0,b-a*255)})`}
+
+function draw(r){
+  const W=360,cx=180,cy=180,R=166,n=SEGS.length,arc=Math.PI*2/n;
+  ctx.clearRect(0,0,W,W);
+  // 3D rim
+  for(let i=0;i<n;i++){
+    const a0=r+i*arc-Math.PI/2,a1=a0+arc;
+    ctx.beginPath();ctx.ellipse(cx,cy+20,R,R*0.18,0,a0,a1);
+    ctx.lineTo(cx+Math.cos(a1)*R,cy+Math.sin(a1)*R);
+    ctx.ellipse(cx,cy,R,R*0.18,0,a1,a0,true);ctx.closePath();
+    ctx.fillStyle=COLS[i%COLS.length];ctx.globalAlpha=0.5;ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle=ACCS[i%ACCS.length];ctx.lineWidth=1;ctx.stroke();
+  }
+  // Segments
+  for(let i=0;i<n;i++){
+    const s=SEGS[i],a0=r+i*arc-Math.PI/2,a1=a0+arc,col=COLS[i%COLS.length],acc=ACCS[i%ACCS.length];
+    const gx=cx+Math.cos(a0+arc/2)*R*0.4,gy=cy+Math.sin(a0+arc/2)*R*0.4;
+    const gr=ctx.createRadialGradient(gx,gy,0,cx,cy,R);
+    gr.addColorStop(0,li(col,0.4));gr.addColorStop(0.5,col);gr.addColorStop(1,dk(col,0.5));
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,a0,a1);ctx.closePath();
+    ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle=acc;ctx.lineWidth=2;ctx.stroke();
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(a0+arc/2);ctx.textAlign='right';
+    ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=5;
+    if(s.arrested){ctx.fillStyle='#ff4d6d';ctx.font='bold 13px Assistant,sans-serif';ctx.fillText(s.name,R-14,5);}
+    else if(s.special){
+      ctx.fillStyle='#ffe66d';ctx.font='bold 12px Assistant,sans-serif';ctx.fillText(s.name,R-12,-12);
+      ctx.shadowColor='#e94560';ctx.shadowBlur=10;ctx.fillStyle='#ff8fa3';ctx.font='bold 9px Assistant,sans-serif';ctx.fillText(s.sub,R-12,1);ctx.shadowBlur=0;
+      ctx.fillStyle='#ff4d6d';ctx.font='bold 9px Assistant,sans-serif';ctx.fillText(s.badge,R-12,14);
+    }else{
+      ctx.fillStyle=acc;ctx.font='bold 11px Assistant,sans-serif';ctx.fillText(s.name,R-12,-12);
+      ctx.shadowColor=acc;ctx.shadowBlur=8;ctx.fillStyle='#fff';ctx.font='bold 9px Assistant,sans-serif';ctx.fillText(s.sub||'',R-12,1);ctx.shadowBlur=0;
+      ctx.fillStyle='#bbb';ctx.font='9px Assistant,sans-serif';ctx.fillText(s.badge||'',R-12,14);
+    }
+    ctx.shadowBlur=0;ctx.restore();
+  }
+  // Bevel
+  const rv=ctx.createRadialGradient(cx,cy,R-6,cx,cy,R+4);
+  rv.addColorStop(0,'rgba(255,255,255,.15)');rv.addColorStop(.5,'rgba(255,255,255,.05)');rv.addColorStop(1,'rgba(0,0,0,.6)');
+  ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.strokeStyle=rv;ctx.lineWidth=10;ctx.stroke();
+  // Highlight
+  const hl=ctx.createLinearGradient(cx-R,cy-R,cx+R*.3,cy+R*.3);
+  hl.addColorStop(0,'rgba(255,255,255,.22)');hl.addColorStop(.4,'rgba(255,255,255,.05)');hl.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.beginPath();ctx.arc(cx,cy,R-2,0,Math.PI*2);ctx.fillStyle=hl;ctx.fill();
+  // Hub
+  const hg=ctx.createRadialGradient(cx-6,cy-6,0,cx,cy,28);
+  hg.addColorStop(0,'#ff8090');hg.addColorStop(.5,'#e94560');hg.addColorStop(1,'#300010');
+  ctx.beginPath();ctx.arc(cx,cy,28,0,Math.PI*2);ctx.fillStyle=hg;ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.font='20px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('😊',cx,cy);
+}
+
+function fireworks(){
+  fw.style.display='block';fw.width=innerWidth;fw.height=innerHeight;
+  const FC=['#ffe66d','#e94560','#50fa7b','#ff79c6','#8be9fd','#fff','#ffb86c','#bd93f9'],pts=[];
+  for(let b=0;b<10;b++){const bx=Math.random()*fw.width,by=Math.random()*fw.height*.6,bc=FC[b%FC.length];
+    for(let p=0;p<60;p++){const a=Math.PI*2*p/60,sp=2+Math.random()*7;pts.push({x:bx,y:by,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2,alpha:1,c:bc,r:2+Math.random()*3});}}
+  (function loop(){fwc.clearRect(0,0,fw.width,fw.height);let alive=false;
+    pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.09;p.vx*=.98;p.alpha-=.011;if(p.alpha<=0)return;alive=true;fwc.globalAlpha=p.alpha;fwc.fillStyle=p.c;fwc.beginPath();fwc.arc(p.x,p.y,p.r,0,Math.PI*2);fwc.fill();});
+    fwc.globalAlpha=1;if(alive)requestAnimationFrame(loop);else fw.style.display='none';})();
+}
+
+function showResult(w){
+  if(w.special){
+    card.className='s';card.style.display='block';
+    card.innerHTML=`<div style="font-size:38px;margin-bottom:4px">🏆</div><div style="font-size:34px;font-weight:900;margin-bottom:8px;animation:rainbow 1.5s linear infinite">זכית!</div><div style="font-size:22px;font-weight:900;color:#ffe66d;text-shadow:0 0 20px rgba(255,230,109,.8);margin-bottom:6px">${w.name}</div><div style="display:inline-block;background:rgba(255,230,109,.15);border:1px solid rgba(255,230,109,.5);border-radius:20px;padding:3px 16px;color:#ffe66d;font-size:13px;font-weight:700;margin-bottom:8px">${w.sub}</div><div style="font-size:18px;font-weight:800;color:#ff4d6d;animation:shine 1.5s infinite">${w.badge}</div>`;
+    fireworks();
+  }else{
+    card.className='n';card.style.display='block';
+    card.innerHTML=`<div style="color:#e94560;font-size:10px;letter-spacing:4px;font-weight:800;margin-bottom:6px">נבחר / נבחרה</div><div style="font-size:22px;font-weight:900;margin-bottom:6px;color:${w.arrested?'#ff4d6d':'#fff'};text-shadow:0 0 20px rgba(233,69,96,.6)">${w.name}</div>${w.sub?`<div style="display:inline-block;background:rgba(233,69,96,.15);border:1px solid rgba(233,69,96,.4);border-radius:20px;padding:3px 14px;color:#e94560;font-size:12px;font-weight:700;margin-bottom:8px">${w.sub}</div>`:''}${w.badge?`<div style="font-size:18px;font-weight:800;color:#50fa7b;animation:shine 2s infinite">${w.badge}</div>`:''}${w.arrested?`<div style="color:#555;font-size:12px;margin-top:4px">זהו הנעצר/ת בתיק</div>`:''}`;
+  }
+}
+
+btn.onclick=function(){
+  if(spinning)return;
+  try{audio().resume();}catch(e){}
+  spinning=true;btn.disabled=true;btn.textContent='⏳ מסתובב...';
+  card.style.display='none';wc.classList.add('spin');
+  const n=SEGS.length,arc=Math.PI*2/n,PI2=Math.PI*2;
+  const ti=SEGS.findIndex(s=>s.special),rand=0.2+Math.random()*.6,tBase=-(ti+rand)*arc;
+  let delta=((tBase-rot)%PI2+PI2)%PI2;if(delta<.15)delta+=PI2;
+  const target=rot+delta+(8+Math.floor(Math.random()*4))*PI2;
+  const dur=4200+Math.random()*1400,t0=performance.now(),r0=rot;
+  const ease=t=>1-Math.pow(1-t,4);lastSeg=-1;
+  function go(now){
+    const p=Math.min((now-t0)/dur,1),cur=r0+(target-r0)*ease(p);
+    rot=cur;draw(cur);
+    const cs=(Math.floor(-cur/arc)%n+n)%n;
+    if(cs!==lastSeg){lastSeg=cs;tick(Math.max(.1,Math.min(3,Math.abs((target-r0)*4*Math.pow(1-p,3)/dur)*10)));}
+    if(p<1){requestAnimationFrame(go);return;}
+    spinning=false;btn.disabled=false;btn.textContent='🍀 לחץ ונסה את מזלך';
+    wc.classList.remove('spin');showResult(SEGS[(Math.floor(-cur/arc)%n+n)%n]);
+  }
+  requestAnimationFrame(go);
+};
+draw(0);
+</script>
+</body>
+</html>
